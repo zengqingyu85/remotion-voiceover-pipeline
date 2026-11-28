@@ -1,0 +1,18 @@
+# 私钥与环境
+.env
+*.key
+# 运行时产物
+__pycache__/
+*.pyc
+node_modules/
+out/
+# 字体与媒体素材（版权原因不入库，使用者自备）
+*.woff2
+*.ttf
+*.otf
+*.mp3
+*.wav
+*.mp4
+# 系统
+.DS_Store
+Thumbs.db

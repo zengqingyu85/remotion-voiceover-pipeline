@@ -1,0 +1,20 @@
+{
+  "name": "voiceover-video",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts --port 3010",
+    "still": "remotion still src/index.ts Main out/qa/frame.png",
+    "render": "remotion render src/index.ts Main out/qa/render-raw.mp4 --crf=18 --image-format=png"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.547",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "remotion": "4.0.547"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.0",
+    "typescript": "5.8.2"
+  }
+}
