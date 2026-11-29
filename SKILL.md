@@ -20,28 +20,31 @@ agent_created: true
 
 ## 五阶段总览
 
-| 阶段 | 产出 | 验收 |
-|---|---|---|
-| 1 脚本分镜 | scripts/voiceover.md + storyboard.md | 用户确认文案与分镜 |
-| 2 配音时间轴 | public/voice/scene-XX.mp3 + src/timeline.json | 试听确认音色/读法 |
-| 3 画面封面 | src/scenes/*.tsx + 封面双尺寸 | contact sheet 目检通过 |
-| 4 字幕对齐 | out/subtitles.srt + src/captions.json | 全场景精确匹配、无违规 |
-| 5 渲染交付 | 成片 mp4 + QA 报告 + 发布文案 | 响度/目检/事实全项 PASS |
+| 阶段      | 产出                                            | 验收                 |
+| ------- | --------------------------------------------- | ------------------ |
+| 1 脚本分镜  | scripts/voiceover.md + storyboard.md          | 用户确认文案与分镜          |
+| 2 配音时间轴 | public/voice/scene-XX.mp3 + src/timeline.json | 试听确认音色/读法          |
+| 3 画面封面  | src/scenes/*.tsx + 封面双尺寸                      | contact sheet 目检通过 |
+| 4 字幕对齐  | out/subtitles.srt + src/captions.json         | 全场景精确匹配、无违规        |
+| 5 渲染交付  | 成片 mp4 + QA 报告 + 发布文案                         | 响度/目检/事实全项 PASS    |
 
 详细操作手册见 `references/pipeline-stages.md`（各阶段命令与检查清单）、`references/caption-alignment.md`（字幕对齐原理与变体处理）、`references/lessons-learned.md`（实战踩坑清单）。
 
 ## 快速执行路径
 
 ### 阶段1：脚本与分镜
+
 把用户文案拆成 6–9 个场景（钩子→逻辑→证据→转折→结论→CTA），写 `scripts/voiceover.md`（含事实口径备注、读法处理、情绪标注重读点）和 `scripts/storyboard.md`（每场景：口播词/画面元素/动效/字幕/素材/音效）。目标 60–90 秒。**停下等确认。**
 
 ### 阶段2：配音与时间轴
+
 1. 先出 1 段试听（重点段，如价格段）给用户确认音色与专名/数字读法；英文专名读音逐个验证（如 Qwen3 读「千问3」——TTS 文本写中文读法，屏幕显示英文原名，阶段4做映射）。
 2. 用 `scripts/tts_synthesize.py`（百炼 qwen-audio-3.0-tts-plus；WorkBuddy 环境也可用本机 bailian-tts 技能），授权音色 + `--rate 1.08` + `--instruction` 控情绪，逐场景合成 `public/voice/scene-XX.mp3`。
 3. 跑 `python scripts/make_timeline.py --project <工程目录> [--gap-before S04=0.4]` 实测生成 timeline.json（段间 0.3s、转折段前 0.4s、尾部 0.5s）。
 4. 拼全片试听交用户。**停下等确认。**
 
 ### 阶段3：Remotion 画面与封面
+
 1. 复制 `assets/remotion-template/` 为工程骨架（package.json/tsconfig/remotion.config/src 基础件），`npm install` 或复用同版本 node_modules。字体 woff2 放 public/fonts（版权注意，见 lessons-learned）。
 2. 产品图必须**独立抠图、透明底、无水印**（buddy-image-processing matting；带复杂背景的图抠不净就换白底产品图重抠；**不要用 enhance，会破坏透明通道**；放大用 PIL LANCZOS）。
 3. 每场景一个组件，动效按实测时长排；关键内容进安全区（3:4 参考：左右 80 / 顶 120 / 底 240，字幕 bottom 245）；长词/标签加 `whiteSpace:'nowrap', flexShrink:0` 防折行。
@@ -50,12 +53,14 @@ agent_created: true
 6. Studio 起预览（日志落盘 `> studio.log 2>&1`，**不要接管道 head**）。**停下等确认。**
 
 ### 阶段4：字幕强制对齐
+
 1. `python scripts/asr_dump.py --project <目录>` 对每段配音跑 ASR 字级时间戳。
 2. 写工程 `scripts/caption_lines.py`（格式见 `scripts/caption_lines_example.py`）：显示文本/读法文本/高亮词三元组 + DIGIT_VARIANTS（两千五↔2500）+ EXTRA_NORM（千问3↔Qwen3）。
 3. `python scripts/build_captions.py --project <目录>` → SRT + captions.json + alignment-report.json。要求全场景 exact_match；违规则修 caption_lines（碎句合并、变体补映射）重跑。
 4. CaptionTrack 用模板版（captions.json 全局时间驱动 + renderTokens 关键词着色）。抓帧目检字幕不重叠不折行。**停下等确认。**
 
 ### 阶段5：渲染质检交付
+
 1. `npx remotion render src/index.ts Main out/qa/render-raw.mp4 --crf=18 --image-format=png`（后台跑）。
 2. `bash scripts/finalize_audio.sh out/qa/render-raw.mp4 out/成片.mp4` 两遍 loudnorm 到 -16 LUFS / TP -1.5dB，自动复测削波与异常静音。
 3. `python scripts/contact_sheet.py --video out/成片.mp4 --times ... --out ...` 成片抽帧目检（每场景至少 1 帧 + 重点画面加抽）。
